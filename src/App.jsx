@@ -70,7 +70,6 @@ export default function App() {
               <br />
               <em>{t.hero.title2}</em>
             </h1>
-            <p className="hero-lead">{t.hero.lead}</p>
             <div className="hero-actions">
               <a href="./contact.html" className="btn btn-primary">
                 {t.hero.ctaPrimary}
@@ -87,7 +86,6 @@ export default function App() {
           <div className="container experience-grid">
             <div className="editorial-text">
               <h2>{t.experience.title}</h2>
-              <p>{t.experience.body}</p>
 
               <div className="editorial-pillars">
                 {t.experience.pillars.map((pillar) => (
@@ -184,7 +182,6 @@ export default function App() {
 
             <div className="event-details">
               <h2>{t.event.title}</h2>
-              <p>{t.event.desc}</p>
 
               <div className="event-spec-grid">
                 {t.event.facts.map((fact) => (

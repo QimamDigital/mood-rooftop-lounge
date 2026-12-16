@@ -68,7 +68,6 @@ export default function ContactPage() {
           <div className="container contact-grid">
             <div>
               <h1 className="contact-heading">{t.contact.title}</h1>
-              <p className="section-sub">{t.contact.subtitle}</p>
 
               <div className="contact-spec-list">
                 {t.contact.rows.map((row) => (
@@ -84,7 +83,7 @@ export default function ContactPage() {
                         row.val
                       )}
                     </div>
-                    <div className="contact-row-sub">{row.sub}</div>
+                    {row.sub && <div className="contact-row-sub">{row.sub}</div>}
                     {row.hasMap && (
                       <a
                         href={VENUE.mapsUrl}

@@ -320,10 +320,7 @@ export function SiteFooter({ t, activePage = 'home', showPhone = true }) {
       <div className="container">
         <div className="footer-top">
           <div>
-            <div style={{ marginBottom: 16 }}>
-              <MoodLogo />
-            </div>
-            <p className="footer-blurb">{t.footer.blurb}</p>
+            <MoodLogo />
           </div>
 
           <div className="footer-col">

@@ -334,12 +334,10 @@ export const CONTENT = {
         {
           label: 'Hours',
           val: 'Daily · 1:00 PM – 1:00 AM',
-          sub: 'Lunch, sunset, dinner & live nights.',
         },
         {
           label: 'Direct Line',
           val: '+962 79 500 0075',
-          sub: 'Phone & WhatsApp bookings.',
           isPhone: true,
         },
       ],
@@ -436,12 +434,10 @@ export const CONTENT = {
         {
           label: 'ساعات العمل',
           val: 'يومياً · 1:00 ظهراً – 1:00 فجراً',
-          sub: 'غداء، غروب، عشاء وسهرات حيّة.',
         },
         {
           label: 'الرقم المباشر',
           val: '+962 79 500 0075',
-          sub: 'اتصال وواتساب للحجوزات.',
           isPhone: true,
         },
       ],

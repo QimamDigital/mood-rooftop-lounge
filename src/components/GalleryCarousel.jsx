@@ -55,10 +55,7 @@ export default function GalleryCarousel({ t, lang, onOpenLightbox }) {
     <section className="section section-border" id="menu">
       <div className="container">
         <div className="section-header">
-          <div>
-            <h2>{t.gallery.title}</h2>
-            <p className="section-sub">{t.gallery.subtitle}</p>
-          </div>
+          <h2>{t.gallery.title}</h2>
 
           <div className="carousel-controls-top">
             <span className="carousel-counter" dir="ltr">
@@ -137,12 +134,10 @@ export default function GalleryCarousel({ t, lang, onOpenLightbox }) {
                 >
                   <div className="gallery-media">
                     <img src={item.src} alt={copy.title} loading="lazy" />
+                    <div className="gallery-hover-label">
+                      <span>{copy.title}</span>
+                    </div>
                   </div>
-                  <div className="gallery-meta">
-                    <h3 className="gallery-title">{copy.title}</h3>
-                    <span className="gallery-cat">{copy.cat}</span>
-                  </div>
-                  <p className="gallery-desc">{copy.desc}</p>
                 </article>
               );
             })}
