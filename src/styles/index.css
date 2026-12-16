@@ -33,6 +33,7 @@
 html {
   font-size: 16px;
   scroll-behavior: smooth;
+  scroll-padding-top: 90px;
   background-color: var(--bg);
   color: var(--ink);
   -webkit-font-smoothing: antialiased;
@@ -192,18 +193,27 @@ html[dir='rtl'] .nav-desktop a {
   font-size: 0.92rem;
 }
 
+.nav-desktop a::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  bottom: -6px;
+  height: 2px;
+  background: var(--accent-light);
+  transform: scaleX(0);
+  transform-origin: center;
+  opacity: 0;
+  transition: transform 0.28s var(--ease), opacity 0.22s ease;
+}
+
 .nav-desktop a:hover,
 .nav-desktop a.active {
   color: var(--accent-light);
 }
 
 .nav-desktop a.active::after {
-  content: '';
-  position: absolute;
-  inset-inline: 0;
-  bottom: -6px;
-  height: 1px;
-  background: var(--accent-light);
+  transform: scaleX(1);
+  opacity: 1;
 }
 
 .header-actions {
@@ -279,6 +289,11 @@ html[dir='rtl'] .nav-desktop a {
   padding: 15px 0;
   border-bottom: 1px solid var(--line);
   color: var(--ink);
+  transition: color 0.2s ease;
+}
+
+.mobile-nav-list a.active {
+  color: var(--accent-light);
 }
 
 html[dir='rtl'] .mobile-nav-list a {
@@ -386,6 +401,14 @@ html[dir='rtl'] .hero-overlay-content h1 em {
 /* ================= SECTIONS ================= */
 .section {
   padding: 96px 0;
+  scroll-margin-top: 90px;
+}
+
+#top,
+#experience,
+#menu,
+#events {
+  scroll-margin-top: 90px;
 }
 
 .section-border {
@@ -1135,6 +1158,18 @@ html[dir='rtl'] .lightbox-caption strong {
 }
 
 @media (max-width: 768px) {
+  html {
+    scroll-padding-top: 82px;
+  }
+
+  .section,
+  #top,
+  #experience,
+  #menu,
+  #events {
+    scroll-margin-top: 82px;
+  }
+
   .header-inner {
     height: 70px;
   }

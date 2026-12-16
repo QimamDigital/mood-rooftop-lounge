@@ -1,7 +1,10 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Globe, Menu, X } from 'lucide-react';
 import MoodLogo from './MoodLogo';
 import { VENUE } from '../data/content';
+
+const HOME_SECTIONS = ['top', 'experience', 'menu', 'events'];
+const STICKY_OFFSET = 88; // 78px header + 10px breathing gap
 
 export function usePersistedLang() {
   const [lang, setLang] = useState(() => {
@@ -28,41 +31,215 @@ export function usePersistedLang() {
   return [lang, toggleLang];
 }
 
+function getInitialSection(activePage) {
+  if (activePage !== 'home') return activePage;
+  const hash = window.location.hash.replace('#', '');
+  if (HOME_SECTIONS.includes(hash)) return hash;
+  return 'top';
+}
+
 export function SiteHeader({ t, lang, onToggleLang, activePage = 'home' }) {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const [activeNav, setActiveNav] = useState(() => getInitialSection(activePage));
+
+  // Lock scroll-spy briefly while a click-triggered smooth scroll is animating
+  const scrollLockUntilRef = useRef(0);
+  const lockTimerRef = useRef(null);
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 30);
-    window.addEventListener('scroll', onScroll, { passive: true });
-    onScroll();
-    return () => window.removeEventListener('scroll', onScroll);
-  }, []);
+    setActiveNav(getInitialSection(activePage));
+  }, [activePage]);
 
-  const homeHref = activePage === 'home' ? '#top' : './index.html';
-  const expHref = activePage === 'home' ? '#experience' : './index.html#experience';
-  const menuHref = activePage === 'home' ? '#menu' : './index.html#menu';
-  const eventsHref = activePage === 'home' ? '#events' : './index.html#events';
-  const contactHref = './contact.html';
+  useEffect(() => {
+    let rafId = 0;
+
+    const computeActiveSection = () => {
+      rafId = 0;
+      const y = window.scrollY;
+      setScrolled(y > 30);
+
+      if (activePage !== 'home') return;
+      if (Date.now() < scrollLockUntilRef.current) return;
+
+      // Near top of page -> Home
+      if (y < 120) {
+        setActiveNav('top');
+        return;
+      }
+
+      // Near bottom of document -> last section (Events)
+      const docBottom = window.innerHeight + y;
+      const docHeight = document.documentElement.scrollHeight;
+      if (docBottom >= docHeight - 36) {
+        setActiveNav('events');
+        return;
+      }
+
+      // Activation probe line sits below the sticky header inside upper viewport
+      const probeY = y + STICKY_OFFSET + 90;
+      let current = 'top';
+
+      for (const id of HOME_SECTIONS) {
+        const el = document.getElementById(id);
+        if (!el) continue;
+        const elTop = el.getBoundingClientRect().top + y;
+        if (probeY >= elTop) {
+          current = id;
+        }
+      }
+
+      setActiveNav(current);
+    };
+
+    const onScroll = () => {
+      if (!rafId) {
+        rafId = window.requestAnimationFrame(computeActiveSection);
+      }
+    };
+
+    const onScrollEnd = () => {
+      // Release lock slightly early if browser signals smooth scroll finished
+      if (Date.now() < scrollLockUntilRef.current) {
+        scrollLockUntilRef.current = 0;
+      }
+    };
+
+    const onManualScrollIntent = () => {
+      if (Date.now() < scrollLockUntilRef.current) {
+        scrollLockUntilRef.current = 0;
+      }
+    };
+
+    const onHashChange = () => {
+      if (activePage !== 'home') return;
+      const hash = window.location.hash.replace('#', '');
+      if (HOME_SECTIONS.includes(hash)) {
+        setActiveNav(hash);
+      }
+    };
+
+    computeActiveSection();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll, { passive: true });
+    window.addEventListener('scrollend', onScrollEnd, { passive: true });
+    window.addEventListener('wheel', onManualScrollIntent, { passive: true });
+    window.addEventListener('touchstart', onManualScrollIntent, { passive: true });
+    window.addEventListener('hashchange', onHashChange);
+
+    return () => {
+      if (rafId) window.cancelAnimationFrame(rafId);
+      if (lockTimerRef.current) window.clearTimeout(lockTimerRef.current);
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+      window.removeEventListener('scrollend', onScrollEnd);
+      window.removeEventListener('wheel', onManualScrollIntent);
+      window.removeEventListener('touchstart', onManualScrollIntent);
+      window.removeEventListener('hashchange', onHashChange);
+    };
+  }, [activePage]);
+
+  const handleSectionClick = (e, sectionId) => {
+    if (activePage !== 'home') return; // allow normal navigation from contact.html
+
+    e.preventDefault();
+    setDrawerOpen(false);
+    setActiveNav(sectionId);
+
+    // Lock scroll-spy while smooth-scrolling so underline never flickers through intermediate sections
+    scrollLockUntilRef.current = Date.now() + 900;
+    if (lockTimerRef.current) window.clearTimeout(lockTimerRef.current);
+    lockTimerRef.current = window.setTimeout(() => {
+      scrollLockUntilRef.current = 0;
+    }, 950);
+
+    if (sectionId === 'top') {
+      window.history.replaceState(null, '', '#top');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+
+    const target = document.getElementById(sectionId);
+    if (target) {
+      window.history.replaceState(null, '', `#${sectionId}`);
+      const headerEl = document.querySelector('.site-header');
+      const headerHeight = headerEl ? headerEl.getBoundingClientRect().height : 78;
+      const targetTop = target.getBoundingClientRect().top + window.scrollY - (headerHeight + 12);
+      window.scrollTo({
+        top: Math.max(0, targetTop),
+        behavior: 'smooth',
+      });
+    }
+  };
+
+  const navItems = [
+    {
+      id: 'top',
+      label: t.nav.home,
+      href: activePage === 'home' ? '#top' : './index.html',
+      isSection: true,
+    },
+    {
+      id: 'experience',
+      label: t.nav.experience,
+      href: activePage === 'home' ? '#experience' : './index.html#experience',
+      isSection: true,
+    },
+    {
+      id: 'menu',
+      label: t.nav.menu,
+      href: activePage === 'home' ? '#menu' : './index.html#menu',
+      isSection: true,
+    },
+    {
+      id: 'events',
+      label: t.nav.events,
+      href: activePage === 'home' ? '#events' : './index.html#events',
+      isSection: true,
+    },
+    {
+      id: 'contact',
+      label: t.nav.contact,
+      href: './contact.html',
+      isSection: false,
+    },
+  ];
 
   return (
     <>
       <header className={`site-header ${scrolled || activePage !== 'home' ? 'solid' : ''}`}>
         <div className="container header-inner">
-          <a href={homeHref} className="logo-link" aria-label="The Mood Rooftop Lounge">
+          <a
+            href={activePage === 'home' ? '#top' : './index.html'}
+            className="logo-link"
+            aria-label="The Mood Rooftop Lounge"
+            onClick={(e) => handleSectionClick(e, 'top')}
+          >
             <MoodLogo compact />
           </a>
 
           <nav className="nav-desktop" aria-label="Primary Navigation">
-            <a href={homeHref} className={activePage === 'home' ? 'active' : ''}>
-              {t.nav.home}
-            </a>
-            <a href={expHref}>{t.nav.experience}</a>
-            <a href={menuHref}>{t.nav.menu}</a>
-            <a href={eventsHref}>{t.nav.events}</a>
-            <a href={contactHref} className={activePage === 'contact' ? 'active' : ''}>
-              {t.nav.contact}
-            </a>
+            {navItems.map((item) => {
+              const isActive =
+                activePage === 'contact'
+                  ? item.id === 'contact'
+                  : activeNav === item.id;
+              return (
+                <a
+                  key={item.id}
+                  href={item.href}
+                  className={isActive ? 'active' : ''}
+                  aria-current={isActive ? 'page' : undefined}
+                  onClick={
+                    item.isSection
+                      ? (e) => handleSectionClick(e, item.id)
+                      : undefined
+                  }
+                >
+                  {item.label}
+                </a>
+              );
+            })}
           </nav>
 
           <div className="header-actions">
@@ -100,21 +277,26 @@ export function SiteHeader({ t, lang, onToggleLang, activePage = 'home' }) {
           </button>
 
           <div className="mobile-nav-list">
-            <a href={homeHref} onClick={() => setDrawerOpen(false)}>
-              {t.nav.home}
-            </a>
-            <a href={expHref} onClick={() => setDrawerOpen(false)}>
-              {t.nav.experience}
-            </a>
-            <a href={menuHref} onClick={() => setDrawerOpen(false)}>
-              {t.nav.menu}
-            </a>
-            <a href={eventsHref} onClick={() => setDrawerOpen(false)}>
-              {t.nav.events}
-            </a>
-            <a href={contactHref} onClick={() => setDrawerOpen(false)}>
-              {t.nav.contact}
-            </a>
+            {navItems.map((item) => {
+              const isActive =
+                activePage === 'contact'
+                  ? item.id === 'contact'
+                  : activeNav === item.id;
+              return (
+                <a
+                  key={item.id}
+                  href={item.href}
+                  className={isActive ? 'active' : ''}
+                  onClick={
+                    item.isSection && activePage === 'home'
+                      ? (e) => handleSectionClick(e, item.id)
+                      : () => setDrawerOpen(false)
+                  }
+                >
+                  {item.label}
+                </a>
+              );
+            })}
           </div>
 
           <div className="mobile-drawer-meta">
